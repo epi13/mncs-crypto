@@ -20,7 +20,7 @@
 ## Realization (2026-09-26)
 
 The intent above is now implemented as native MNCS modules in
-`mncs/crypto/`, verified by `scripts/crypto_check.py`:
+`mncs/crypto/`, verified by the native commands in `.mncs/project.json`:
 
 - `types` — algorithm descriptors and semantic values; fixed sizes
   make key/signature misuse static.

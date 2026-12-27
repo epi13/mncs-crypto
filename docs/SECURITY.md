@@ -44,7 +44,7 @@ boundaries. Nothing below claims more than was verified.
   anywhere in the repository. Public values do.
 - Errors carry numeric codes and length facts only — never secret
   bytes. Decoders zero their entire output on any error.
-- The test-entropy canary gate in `crypto_check.py` fails the run if
+- The test-entropy canary gate in `verification/canary.mncs` fails the run if
   fixed test patterns ever surface in result output.
 
 ## Out of scope by design

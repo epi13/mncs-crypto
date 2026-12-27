@@ -1,0 +1,119 @@
+mncs 0.19;
+module verification.check;
+use mncs.std.application.v1 as app;
+use mncs.std.process.v1 as proc;
+
+record Number { value: u64 }
+record ReturnValue { integer: Number }
+record Observation { case_id: [byte; up_to 64], status: [byte; up_to 32], returned: [ReturnValue; up_to 1] }
+record Report { cases: [Observation; up_to 7] }
+
+fn run(context: ApplicationContext) -> (result: ApplicationExit)
+    capability executor
+    capability reports
+    effect structured_read authorized_by reports
+    effect process_run authorized_by executor
+{
+    if context.argv_count != 1 { return app.failure([97], 2); }
+    // experiment run mncs/crypto/sig.mncs on research bytecode, deliberately
+    // without the crypto_verify grant. Never accept a process error as proof.
+    let args: [[byte; up_to 1024]; up_to 256] = [[101, 120, 112, 101, 114, 105, 109, 101, 110, 116],
+        [114, 117, 110],
+        [109, 110, 99, 115, 47, 99, 114, 121, 112, 116, 111, 47, 115, 105, 103, 46, 109, 110, 99, 115],
+        [45, 45, 98, 97, 99, 107, 101, 110, 100],
+        [109, 110, 99, 115, 45, 114, 101, 115, 101, 97, 114, 99, 104, 45, 98, 121, 116, 101, 99, 111, 100, 101],
+        [45, 45, 99, 111, 114, 112, 117, 115],
+        [99, 111, 114, 112, 111, 114, 97, 47, 99, 114, 121, 112, 116, 111, 45, 115, 105, 103, 45, 99, 111, 114, 112, 117, 115, 46, 106, 115, 111, 110],
+        [45, 45, 111, 117, 116, 112, 117, 116, 45, 100, 105, 114],
+        [116, 97, 114, 103, 101, 116, 47, 110, 111, 45, 103, 114, 97, 110, 116]];
+    let limits: ProcessResourceEnvelope = ProcessResourceEnvelope {
+        memory_high_bytes: 0, memory_max_bytes: 0, swap_max_bytes: 0, has_swap_max: false, process_max: 0
+    };
+    let libs: proc.EnvironmentEntry = proc.EnvironmentEntry { key: [77, 78, 67, 83, 95, 76, 73, 66, 82, 65, 82, 89, 95, 80, 65, 84, 72], value: [46, 58, 46, 46, 47, 109, 110, 99, 115, 45, 115, 116, 100, 108, 105, 98, 47, 108, 105, 98, 114, 97, 114, 121] };
+    let request: ProcessRequest = ProcessRequest {
+        program: context.argv[0], current_dir: context.current_dir,
+        argv: args, argv_count: args.len, environment: [libs], environment_count: 1,
+        resources: limits, stdin: [], stdin_chunks: [], stdin_chunk_count: 0,
+        stdout_limit: 4194304, stderr_limit: 4096, deadline_ms: 300000
+    };
+    let obs: ProcessCapture = process_run(request);
+    if !obs.has_exit_code || obs.exit_code != 1 || obs.stdout_truncated || obs.stderr_truncated || obs.timed_out { return app.failure([112], 1); }
+    // The embedded backend artifact exceeds the single-string limit.
+    // The bounded cases trailer in this CLI revision fits in two pages.
+    // Decode it from this invocation only. A format change fails closed.
+    if obs.stdout.len < 2 { return app.failure([99], 1); }
+    let previous: [byte; up_to 4096] = obs.stdout[obs.stdout.len - 2];
+    let last: [byte; up_to 4096] = obs.stdout[obs.stdout.len - 1];
+    let start: u64 = trailer(previous, last);
+    let end: u64 = trailer(last, []);
+    let open: [byte; up_to 4096] = [123];
+    if end < last.len {
+        let tail: [byte; up_to 4096] = last[end..last.len];
+        let final_pages: [[byte; up_to 4096]; up_to 1024] = [open, tail];
+        let final_report: Report = structured_decode(final_pages, []);
+        return validate(final_report);
+    }
+    if start == previous.len { return app.failure([99], 1); }
+    let rest: [byte; up_to 4096] = previous[start..previous.len];
+    let pages: [[byte; up_to 4096]; up_to 1024] = [open, rest, last];
+    let report: Report = structured_decode(pages, []);
+    return validate(report);
+}
+
+fn across(page: [byte; up_to 4096], following: [byte; up_to 4096], at: u64) -> (result: byte) {
+    if at < page.len { return page[at]; }
+    return following[at - page.len];
+}
+
+// Accept only the top-level cases field with two-space indentation.
+fn trailer(page: [byte; up_to 4096], following: [byte; up_to 4096]) -> (result: u64) {
+    let key: [byte; 11] = [10,32,32,34,99,97,115,101,115,34,58];
+    iterate i over page carrying pos: u64 = page.len {
+        if page[i] == 10 && i + 11 <= page.len + following.len {
+            iterate j over key carrying same: bool = true {
+                next same = same && across(page, following, i + j) == key[j];
+            }
+            if same { return i; }
+        }
+        next pos = pos;
+    }
+    return pos;
+}
+
+fn validate(report: Report) -> (result: ApplicationExit) {
+    // Exact sorted case inventory. No duplicated or missing observations.
+    let expected: [[byte; up_to 64]; 7] = [
+        // ed25519-short-key
+        [101, 100, 50, 53, 53, 49, 57, 45, 115, 104, 111, 114, 116, 45, 107, 101, 121],
+        // ed25519-short-signature
+        [101, 100, 50, 53, 53, 49, 57, 45, 115, 104, 111, 114, 116, 45, 115, 105, 103, 110, 97, 116, 117, 114, 101],
+        // ed25519-t1-forged-signature
+        [101, 100, 50, 53, 53, 49, 57, 45, 116, 49, 45, 102, 111, 114, 103, 101, 100, 45, 115, 105, 103, 110, 97, 116, 117, 114, 101],
+        // ed25519-t1-valid
+        [101, 100, 50, 53, 53, 49, 57, 45, 116, 49, 45, 118, 97, 108, 105, 100],
+        // ed25519-t1-wrong-message
+        [101, 100, 50, 53, 53, 49, 57, 45, 116, 49, 45, 119, 114, 111, 110, 103, 45, 109, 101, 115, 115, 97, 103, 101],
+        // ed25519-t2-valid
+        [101, 100, 50, 53, 53, 49, 57, 45, 116, 50, 45, 118, 97, 108, 105, 100],
+        // ed25519-t3-valid
+        [101, 100, 50, 53, 53, 49, 57, 45, 116, 51, 45, 118, 97, 108, 105, 100]
+    ];
+    if report.cases.len != 7 { return app.failure([99], 1); }
+    iterate i over expected carrying count: u64 = 0 {
+        let item: Observation = report.cases[i];
+        if item.case_id != expected[i] { return app.failure([105,100], 1); }
+        if i < 2 {
+            // Short keys and signatures are rejected before the host call.
+            if item.status != [114,101,116,117,114,110,101,100] || item.returned.len != 1 {
+                return app.failure([115], 1);
+            }
+            if item.returned[0].integer.value != 2 { return app.failure([118], 1); }
+        } else {
+            if item.status != [117,110,115,117,112,112,111,114,116,101,100] || item.returned.len != 0 {
+                return app.failure([117], 1);
+            }
+        }
+        next count = count + 1;
+    }
+    return app.success([53,32,117,110,115,117,112,112,111,114,116,101,100,44,32,50,32,115,104,97,112,101,32,114,101,102,117,115,97,108,115,10]);
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": "mncs.native-application/1",
+  "application_identity": "mncs-crypto.canary",
+  "source": "canary.mncs",
+  "module": "verification.canary",
+  "entry_function": "run",
+  "profile": "0.19",
+  "libraries": [
+    "../../mncs-stdlib/library"
+  ],
+  "environment_keys": [],
+  "required_capabilities": [
+    "suites"
+  ],
+  "interface_identity": "024baf734ff1417a65ceb98fa4548ecfbd53c08c3f89be7fa9be1e2047932162"
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": "mncs.native-application/1",
+  "application_identity": "mncs-crypto.verification",
+  "source": "check.mncs",
+  "module": "verification.check",
+  "entry_function": "run",
+  "profile": "0.19",
+  "libraries": [
+    "../../mncs-stdlib/library"
+  ],
+  "environment_keys": [],
+  "required_capabilities": [
+    "executor",
+    "reports"
+  ],
+  "interface_identity": "03939496ddb5b2b61e49479a1c4cabb9091738b60b7a71feac78239934f05679"
+}

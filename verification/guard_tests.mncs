@@ -1,0 +1,31 @@
+mncs 0.19;
+module verification.guard_tests;
+use verification.canary as canary;
+use verification.check as gate;
+use mncs.test.assertions;
+use mncs.test.suite;
+
+test hex_across_chunks() -> (result: TestResult) {
+    let start: canary.Window = canary.Window { hex: 0, decimal: 0, found: false };
+    let part: canary.Window = canary.scan(start, [100,101,97,100]);
+    let end: canary.Window = canary.scan(part, [66,69,69,70]);
+    return from_assertion(equals_bool(true, !part.found && end.found, 8701));
+}
+
+test decimal_across_chunks() -> (result: TestResult) {
+    let start: canary.Window = canary.Window { hex: 0, decimal: 0, found: false };
+    let part: canary.Window = canary.scan(start, [50,50,50,44,32,49,55,51,44]);
+    let end: canary.Window = canary.scan(part, [10,49,57,48,44,50,51,57]);
+    return from_assertion(equals_bool(true, !part.found && end.found, 8702));
+}
+
+test only_top_level_cases() -> (result: TestResult) {
+    let nested: u64 = gate.trailer([10,32,32,32,32,34,99,97,115,101,115,34,58], []);
+    let split: u64 = gate.trailer([125,44,10,32,32,34,99], [97,115,101,115,34,58]);
+    return from_assertion(equals_bool(true, nested == 13 && split == 2, 8703));
+}
+
+test missing_cases_rejected() -> (result: TestResult) {
+    let empty: gate.Report = gate.Report { cases: [] };
+    return from_assertion(equals_bool(true, gate.validate(empty).exit_code != 0, 8704));
+}

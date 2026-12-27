@@ -1,0 +1,16 @@
+{
+  "schema_version": "mncs.native-application/1",
+  "application_identity": "mncs-crypto.vector-pins",
+  "source": "pins.mncs",
+  "module": "verification.pins",
+  "entry_function": "run",
+  "profile": "0.19",
+  "libraries": [
+    "../../mncs-stdlib/library"
+  ],
+  "environment_keys": [],
+  "required_capabilities": [
+    "vectors"
+  ],
+  "interface_identity": "a9dbca73fb93748681d34468cf7857e92a5d687a714e0cb7c8b3d3c5fc69a485"
+}

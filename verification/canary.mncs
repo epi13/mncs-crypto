@@ -1,0 +1,68 @@
+mncs 0.19;
+module verification.canary;
+use mncs.std.application.v1 as app;
+
+// Preserve both rolling windows across adjacent 64-byte filesystem reads.
+record Window { hex: u64, decimal: u64, found: bool }
+
+fn scan(start: Window, data: [byte; up_to 64]) -> (result: Window) {
+    iterate i over data carrying w: Window = start {
+        let c: u64 = data[i] as u64;
+        let lower: u64 = select(c >= 65 && c <= 70, c + 32, c);
+        let hex: u64 = w.hex *% 256 +% lower;
+        // Map commas to A and non-digits to F. Ignore JSON whitespace.
+        let symbol: u64 = select(c == 44, 10, select(c >= 48 && c <= 57, c -% 48, 15));
+        let space: bool = c == 32 || c == 9 || c == 13 || c == 10;
+        let decimal: u64 = select(space, w.decimal, (w.decimal *% 16 +% symbol) % 1152921504606846976);
+        // Eight ASCII bytes "deadbeef" or the fifteen nibbles 222a173a190a239.
+        if hex == 7234295460216005990 || decimal == 153862855287939641 {
+            return Window { hex: 0, decimal: 0, found: true };
+        }
+        next w = Window { hex: hex, decimal: decimal, found: false };
+    }
+    return w;
+}
+
+fn clean(index: u64, size: u64) -> (result: bool)
+    capability suites
+    effect fs_read authorized_by suites
+{
+    if size == 0 || size > 262144 { return false; }
+    let empty: Window = Window { hex: 0, decimal: 0, found: false };
+    iterate block up_to 4 carrying seed: Window = empty {
+        iterate i up_to 1024 carrying state: Window = seed {
+            let offset: u64 = (block * 1024 + i) * 64;
+            if offset >= size { return true; }
+            let chunk: [byte; up_to 64] = fs_read_bytes_at(index, offset, 64);
+            if chunk.len != select(size - offset < 64, size - offset, 64) { return false; }
+            let updated: Window = scan(state, chunk);
+            if updated.found { return false; }
+            next state = updated;
+        }
+        next seed = state;
+    }
+    return true;
+}
+
+fn run(context: ApplicationContext) -> (result: ApplicationExit)
+    capability suites
+    effect fs_list authorized_by suites
+    effect fs_read authorized_by suites
+{
+    // Canonical filesystem order. No missing, extra or substituted reports.
+    let names: [[byte; up_to 64]; 6] = [
+        [101,110,99,111,100,101,46,106,115,111,110],
+        [104,97,115,104,46,106,115,111,110],
+        [104,107,100,102,46,106,115,111,110],
+        [104,109,97,99,46,106,115,111,110],
+        [114,97,110,100,111,109,46,106,115,111,110],
+        [116,121,112,101,115,46,106,115,111,110]
+    ];
+    if fs_list_count() != 6 { return app.failure([99,111,117,110,116], 1); }
+    iterate i over names carrying count: u64 = 0 {
+        if fs_entry_kind_at(i) != 0 || fs_entry_name_at(i) != names[i] { return app.failure([110,97,109,101], 1); }
+        if !clean(i, fs_entry_size_at(i)) { return app.failure([99,97,110,97,114,121], 1); }
+        next count = count + 1;
+    }
+    return app.success([99,108,101,97,110,10]);
+}
