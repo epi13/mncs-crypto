@@ -6,83 +6,83 @@
 Canonical cryptographic abstraction for MNCS: typed values, explicit effects, precise failure semantics, and authoritative verification over established primitives, never reinvented ones.
 
 ```bash
-../mncs-language/target/release/mncs run-app verification/pins.json --no-cache --grant-sha256 vectors=corpora/crypto-hash-corpus.json --grant-sha256 vectors=corpora/crypto-hkdf-corpus.json --grant-sha256 vectors=corpora/crypto-hmac-corpus.json --grant-sha256 vectors=corpora/crypto-sig-corpus.json --grant-sha256 vectors=corpora/hkdf-cranelift.json
+bin/mncs-crypto vector-pins --no-cache --grant-sha256 vectors=corpora/crypto-hash-corpus.json --grant-sha256 vectors=corpora/crypto-hkdf-corpus.json --grant-sha256 vectors=corpora/crypto-hmac-corpus.json --grant-sha256 vectors=corpora/crypto-sig-corpus.json --grant-sha256 vectors=corpora/hkdf-cranelift.json
 ```
 
 ```bash
-../mncs-language/target/release/mncs test verification/guard_tests.mncs --library . --library ../mncs-test/native --library ../mncs-stdlib/library --step-budget 2000000 --result target/guard.json --format json
+bin/mncs-crypto guard-tests --step-budget 2000000 --result target/guard.json --format json
 ```
 
 ```bash
-../mncs-language/target/release/mncs test tests/crypto/types_tests.mncs --library . --library ../mncs-test/native --library ../mncs-stdlib/library --step-budget 200000 --result target/suites/types.json --format json
+bin/mncs-crypto suite-types --step-budget 200000 --result target/suites/types.json --format json
 ```
 
 ```bash
-../mncs-language/target/release/mncs test tests/crypto/encode_tests.mncs --library . --library ../mncs-test/native --library ../mncs-stdlib/library --step-budget 200000 --result target/suites/encode.json --format json
+bin/mncs-crypto suite-encode --step-budget 200000 --result target/suites/encode.json --format json
 ```
 
 ```bash
-../mncs-language/target/release/mncs test tests/crypto/random_tests.mncs --library . --library ../mncs-test/native --library ../mncs-stdlib/library --step-budget 200000 --result target/suites/random.json --format json
+bin/mncs-crypto suite-random --step-budget 200000 --result target/suites/random.json --format json
 ```
 
 ```bash
-../mncs-language/target/release/mncs test tests/crypto/hash_tests.mncs --library . --library ../mncs-test/native --library ../mncs-stdlib/library --step-budget 1000000 --result target/suites/hash.json --format json
+bin/mncs-crypto suite-hash --step-budget 1000000 --result target/suites/hash.json --format json
 ```
 
 ```bash
-../mncs-language/target/release/mncs test tests/crypto/hmac_tests.mncs --library . --library ../mncs-test/native --library ../mncs-stdlib/library --step-budget 1000000 --result target/suites/hmac.json --format json
+bin/mncs-crypto suite-hmac --step-budget 1000000 --result target/suites/hmac.json --format json
 ```
 
 ```bash
-../mncs-language/target/release/mncs test tests/crypto/hkdf_tests.mncs --library . --library ../mncs-test/native --library ../mncs-stdlib/library --step-budget 2000000 --result target/suites/hkdf.json --format json
+bin/mncs-crypto suite-hkdf --step-budget 2000000 --result target/suites/hkdf.json --format json
 ```
 
 ```bash
-../mncs-language/target/release/mncs run-app verification/canary.json --no-cache --grant-fs suites=target/suites --step-budget 100000000
+bin/mncs-crypto suite-canary --no-cache --grant-fs suites=target/suites --step-budget 100000000
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/hash.mncs --backend mncs-portable-wasm-mvp --corpus corpora/crypto-hash-corpus.json --output-dir target/experiments/hash/mncs-portable-wasm-mvp
+bin/mncs-crypto hash-mncs-portable-wasm-mvp --output-dir target/experiments/hash/mncs-portable-wasm-mvp
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/hash.mncs --backend mncs-research-bytecode --corpus corpora/crypto-hash-corpus.json --output-dir target/experiments/hash/mncs-research-bytecode
+bin/mncs-crypto hash-mncs-research-bytecode --output-dir target/experiments/hash/mncs-research-bytecode
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/hash.mncs --backend mncs-cranelift --corpus corpora/crypto-hash-corpus.json --output-dir target/experiments/hash/mncs-cranelift
+bin/mncs-crypto hash-mncs-cranelift --output-dir target/experiments/hash/mncs-cranelift
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/hkdf.mncs --backend mncs-portable-wasm-mvp --corpus corpora/crypto-hkdf-corpus.json --output-dir target/experiments/hkdf/mncs-portable-wasm-mvp
+bin/mncs-crypto hkdf-mncs-portable-wasm-mvp --output-dir target/experiments/hkdf/mncs-portable-wasm-mvp
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/hkdf.mncs --backend mncs-research-bytecode --corpus corpora/crypto-hkdf-corpus.json --output-dir target/experiments/hkdf/mncs-research-bytecode
+bin/mncs-crypto hkdf-mncs-research-bytecode --output-dir target/experiments/hkdf/mncs-research-bytecode
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/hkdf.mncs --backend mncs-cranelift --corpus corpora/hkdf-cranelift.json --output-dir target/experiments/hkdf/mncs-cranelift
+bin/mncs-crypto hkdf-mncs-cranelift --output-dir target/experiments/hkdf/mncs-cranelift
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/hmac.mncs --backend mncs-portable-wasm-mvp --corpus corpora/crypto-hmac-corpus.json --output-dir target/experiments/hmac/mncs-portable-wasm-mvp
+bin/mncs-crypto hmac-mncs-portable-wasm-mvp --output-dir target/experiments/hmac/mncs-portable-wasm-mvp
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/hmac.mncs --backend mncs-research-bytecode --corpus corpora/crypto-hmac-corpus.json --output-dir target/experiments/hmac/mncs-research-bytecode
+bin/mncs-crypto hmac-mncs-research-bytecode --output-dir target/experiments/hmac/mncs-research-bytecode
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/hmac.mncs --backend mncs-cranelift --corpus corpora/crypto-hmac-corpus.json --output-dir target/experiments/hmac/mncs-cranelift
+bin/mncs-crypto hmac-mncs-cranelift --output-dir target/experiments/hmac/mncs-cranelift
 ```
 
 ```bash
-env MNCS_LIBRARY_PATH=.:../mncs-stdlib/library ../mncs-language/target/release/mncs experiment run mncs/crypto/sig.mncs --backend mncs-research-bytecode --corpus corpora/crypto-sig-corpus.json --output-dir target/experiments/sig/mncs-research-bytecode --grant-crypto crypto_verify
+bin/mncs-crypto sig-mncs-research-bytecode --output-dir target/experiments/sig/mncs-research-bytecode --grant-crypto crypto_verify
 ```
 
 ```bash
-../mncs-language/target/release/mncs run-app verification/check.json --no-cache --grant-process executor=../mncs-language/target/release/mncs --grant-structured reports --step-budget 100000000 -- ../mncs-language/target/release/mncs
+bin/mncs-crypto without-grant --no-cache --grant-process executor=../mncs-gen10 --grant-structured reports --step-budget 100000000 -- ../mncs-gen10
 ```
 
 Declared capabilities (declarations do not establish execution health):
@@ -135,7 +135,10 @@ Cryptographic semantics and safe typed interfaces:
 ## Verification
 
 Run the project entry commands in order from the checkout root. Use
-sibling Language (release CLI), Test and Stdlib checkouts. The manifest
+Gen-10 on PATH with sibling Test and Stdlib checkouts. On Linux, provide
+a sibling `../mncs-gen10` executable for the explicit process grant. On
+Windows prefix launcher commands with `mncs-gen10.exe run-launcher` and
+run the process-provider check on Linux. The manifest
 lists the same commands. Use a clean `target/suites/` directory so that
 the canary check sees exactly the six new JSON reports. It scans up to
 256 KiB per file and rejects larger, empty or unexpected inputs.

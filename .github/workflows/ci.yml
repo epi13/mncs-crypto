@@ -1,0 +1,109 @@
+name: Native Crypto
+on:
+  push:
+    branches: [main, 'native/phase1-crypto-*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      MNCS_NATIVE_APPLICATION_CACHE_DIR: ${{ github.workspace }}/compiler-cache
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: mncs-crypto
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-stdlib
+          ref: f04c01fb8b7729b1fd00b4419b462c411f2c4413
+          path: mncs-stdlib
+          sparse-checkout: library
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-language
+          ref: f06513c35583ab74258b360ca4a903d9b487f14f
+          path: bootstrap
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-compiler
+          ref: 9ccfdb1917e0ae05fdb7394cf05e5e25cd3d6bf4
+          path: compiler
+          sparse-checkout: bootstrap/gen10
+          persist-credentials: false
+      - name: Apply Compiler updates including drive-letter library resolution
+        working-directory: bootstrap
+        shell: bash
+        run: |
+          for patch in windows-publication owned-admission paged-observation application-stdin static-proofs native-call-files native-cache-lock inventory-closure test-receipt; do
+            git apply --cached "../compiler/bootstrap/gen10/$patch.patch"
+          done
+          git checkout-index -f -a
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-test
+          ref: 201ebfdb0b837125c7ed582daba7f9ea0a3999f6
+          path: mncs-test
+          sparse-checkout: native
+          persist-credentials: false
+      - name: Build Gen-10
+        working-directory: bootstrap
+        run: cargo build --locked --release -p mncs-cli
+      - name: Verify native crypto
+        shell: bash
+        working-directory: mncs-crypto
+        run: |
+          cli=../bootstrap/target/release/mncs
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            ln -s mncs ../bootstrap/target/release/mncs-gen10
+            export PATH="$PWD/../bootstrap/target/release:$PATH"
+            runner=()
+          else
+            runner=("$cli" run-launcher)
+          fi
+          mkdir -p target/receipts
+          if "${runner[@]}" bin/mncs-crypto unknown; then exit 1; fi
+          mkdir target/suites
+          tail -n +2 bin/mncs-crypto > target/routes.json
+          if [[ "$RUNNER_OS" == Linux ]]; then ln -s "$(realpath "$cli")" ../mncs-gen10; fi
+          while read -ra cmd; do
+            name=${cmd[1]}
+            echo "$name"
+            if [[ "$RUNNER_OS" == Windows && "$name" == without-grant ]]; then continue; fi
+            case "$name" in
+              *-mncs-*)
+                corpus=$(jq -r --arg n "$name" '.routes[$n].prefix[6].relative | ltrimstr("../")' target/routes.json | tr -d '\r')
+                "${runner[@]}" "${cmd[@]}" </dev/null > /dev/null
+                jq -e --arg b "${name#*-}" --slurpfile oracle "$corpus" '
+                  select(.backend.name==$b and (.status=="PASS" or .status=="UNKNOWN"))
+                  | select(([.cases[].case_id]|sort)==([$oracle[0].cases[].id]|sort))
+                  | select(all(.cases[]; .status=="returned" and .expectation_met==true))
+                  | {identity,status,unresolved_reasons,cases:[.cases[]|{case_id,status,expectation_met}]}' "${cmd[3]}/result.json" > "target/receipts/$name.json";;
+              vector-pins|suite-canary|without-grant)
+                "${runner[@]}" "${cmd[@]}" </dev/null | tr -d '\r' > "target/receipts/$name.txt"
+                cat "target/receipts/$name.txt";;
+              *) "${runner[@]}" "${cmd[@]}" </dev/null > "target/receipts/$name.json";;
+            esac
+          done < <(jq -r '.contracts.tests[].command.argv|@tsv' .mncs/project.json | tr -d '\r')
+          jq -se 'length==7 and ([.[].summary.passed]|add)==45 and all(.[]; .verdict=="PASS" and .execution.fallback==false and .execution.host_subprocesses==0 and .summary.passed==.selection.available_test_count)' target/guard.json target/suites/*.json
+          jq -se 'length==10 and ([.[].cases[]]|length)==48' target/receipts/*-mncs-*.json
+          grep -Fx 'pins OK' target/receipts/vector-pins.txt
+          grep -Fx clean target/receipts/suite-canary.txt
+          if [[ "$RUNNER_OS" == Linux ]]; then grep -Fx '5 unsupported, 2 shape refusals' target/receipts/without-grant.txt; fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: crypto-${{ matrix.os }}
+          path: mncs-crypto/target/receipts/*
+          if-no-files-found: error

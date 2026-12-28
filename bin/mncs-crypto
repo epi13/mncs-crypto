@@ -1,0 +1,463 @@
+#!/usr/bin/env -S mncs-gen10 run-launcher
+{
+  "schema_version": "mncs.launcher/1",
+  "descriptor": "../applications/launcher.json",
+  "step_budget": 2000000,
+  "inspect_arguments": 1,
+  "routes": {
+    "vector-pins": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "run-app",
+        {
+          "relative": "../verification/pins.json"
+        }
+      ]
+    },
+    "guard-tests": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../verification/guard_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../."
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "suite-types": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../tests/crypto/types_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../."
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "suite-encode": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../tests/crypto/encode_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../."
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "suite-random": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../tests/crypto/random_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../."
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "suite-hash": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../tests/crypto/hash_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../."
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "suite-hmac": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../tests/crypto/hmac_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../."
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "suite-hkdf": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "test",
+        {
+          "relative": "../tests/crypto/hkdf_tests.mncs"
+        },
+        "--library",
+        {
+          "relative": "../."
+        },
+        "--library",
+        {
+          "relative": "../../mncs-test/native"
+        },
+        "--library",
+        {
+          "relative": "../../mncs-stdlib/library"
+        }
+      ]
+    },
+    "suite-canary": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "run-app",
+        {
+          "relative": "../verification/canary.json"
+        }
+      ]
+    },
+    "hash-mncs-portable-wasm-mvp": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/hash.mncs"
+        },
+        "--backend",
+        "mncs-portable-wasm-mvp",
+        "--corpus",
+        {
+          "relative": "../corpora/crypto-hash-corpus.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "hash-mncs-research-bytecode": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/hash.mncs"
+        },
+        "--backend",
+        "mncs-research-bytecode",
+        "--corpus",
+        {
+          "relative": "../corpora/crypto-hash-corpus.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "hash-mncs-cranelift": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/hash.mncs"
+        },
+        "--backend",
+        "mncs-cranelift",
+        "--corpus",
+        {
+          "relative": "../corpora/crypto-hash-corpus.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "hkdf-mncs-portable-wasm-mvp": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/hkdf.mncs"
+        },
+        "--backend",
+        "mncs-portable-wasm-mvp",
+        "--corpus",
+        {
+          "relative": "../corpora/crypto-hkdf-corpus.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "hkdf-mncs-research-bytecode": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/hkdf.mncs"
+        },
+        "--backend",
+        "mncs-research-bytecode",
+        "--corpus",
+        {
+          "relative": "../corpora/crypto-hkdf-corpus.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "hkdf-mncs-cranelift": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/hkdf.mncs"
+        },
+        "--backend",
+        "mncs-cranelift",
+        "--corpus",
+        {
+          "relative": "../corpora/hkdf-cranelift.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "hmac-mncs-portable-wasm-mvp": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/hmac.mncs"
+        },
+        "--backend",
+        "mncs-portable-wasm-mvp",
+        "--corpus",
+        {
+          "relative": "../corpora/crypto-hmac-corpus.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "hmac-mncs-research-bytecode": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/hmac.mncs"
+        },
+        "--backend",
+        "mncs-research-bytecode",
+        "--corpus",
+        {
+          "relative": "../corpora/crypto-hmac-corpus.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "hmac-mncs-cranelift": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/hmac.mncs"
+        },
+        "--backend",
+        "mncs-cranelift",
+        "--corpus",
+        {
+          "relative": "../corpora/crypto-hmac-corpus.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "sig-mncs-research-bytecode": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "experiment",
+        "run",
+        {
+          "relative": "../mncs/crypto/sig.mncs"
+        },
+        "--backend",
+        "mncs-research-bytecode",
+        "--corpus",
+        {
+          "relative": "../corpora/crypto-sig-corpus.json"
+        }
+      ],
+      "prepend_paths": {
+        "MNCS_LIBRARY_PATH": [
+          {
+            "relative": ".."
+          },
+          {
+            "relative": "../../mncs-stdlib/library"
+          }
+        ]
+      }
+    },
+    "without-grant": {
+      "program": "@self",
+      "skip": 1,
+      "prefix": [
+        "run-app",
+        {
+          "relative": "../verification/check.json"
+        }
+      ]
+    }
+  }
+}
